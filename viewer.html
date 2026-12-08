@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Link Video Reviewer</title>
+<style>
+  :root{--bg:#0f1115;--panel:#171a21;--line:#262b36;--txt:#e8eaf0;--mut:#8b93a7;--red:#e5484d;--grn:#30a46c;--blu:#3b82f6}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--txt);font:14px/1.4 system-ui,Segoe UI,Roboto,sans-serif}
+  header{height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+  header h1{font-size:16px;margin:0}
+  .credit{text-align:right;font-size:12px;color:var(--mut);line-height:1.25}
+  .credit b{color:var(--txt)}
+  .wrap{display:grid;grid-template-columns:340px 1fr;height:calc(100% - 52px)}
+  aside{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:var(--panel)}
+  .add{padding:12px;border-bottom:1px solid var(--line)}
+  textarea{width:100%;height:84px;resize:vertical;background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px;font:12px monospace}
+  .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+  button,select{background:#232836;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer;font:inherit}
+  button:hover{filter:brightness(1.2)}
+  button.primary{background:var(--blu);border-color:var(--blu)}
+  button.danger{background:var(--red);border-color:var(--red)}
+  button.ok{background:var(--grn);border-color:var(--grn)}
+  .stats{display:flex;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line);font-size:12px;flex-wrap:wrap}
+  .stats span{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:3px 8px}
+  .list{flex:1;overflow:auto}
+  .item{display:flex;gap:8px;padding:7px 12px;border-bottom:1px solid var(--line);cursor:pointer;align-items:center;font-size:12px}
+  .item:hover{background:#1d212b}
+  .item.cur{background:#1e2a44;outline:1px solid var(--blu);outline-offset:-1px}
+  .item .n{color:var(--mut);width:34px;flex:none}
+  .item .u{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+  .item .s{flex:none;font-size:11px}
+  .item.removed .u{text-decoration:line-through;color:var(--mut)}
+  .item.removed .s{color:var(--red)}
+  .item.kept .s{color:var(--grn)}
+  main{display:flex;flex-direction:column;min-height:0;min-width:0}
+  .bar{display:flex;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .cururl{flex:1;min-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mut);font-size:12px}
+  .cururl a{color:var(--blu);text-decoration:none}
+  .stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#000;position:relative}
+  .stage iframe{width:100%;height:100%;border:0;background:#fff}
+  .empty{color:var(--mut);text-align:center;padding:30px;max-width:460px}
+  .hint{padding:6px 14px;font-size:12px;color:var(--mut);border-top:1px solid var(--line)}
+  kbd{background:#232836;border:1px solid var(--line);border-radius:4px;padding:0 5px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎬 Link Video Reviewer</h1>
+  <div class="credit"><b>Made by Amar</b></div>
+</header>
+<div class="wrap">
+  <aside>
+    <div class="add">
+      <textarea id="paste" placeholder="Yahan links paste karo (ek line mein ek link)..."></textarea>
+      <div class="row">
+        <button class="primary" id="btnAdd">➕ Links Add</button>
+        <button id="btnImport">📥 Excel/CSV Import</button>
+        <input type="file" id="file" accept=".xlsx,.csv,.txt" hidden>
+      </div>
+      <div class="row">
+        <select id="exportMode">
+          <option value="remaining">Export: Bachi hui sab links</option>
+          <option value="kept">Export: Sirf ✓ Rakhi hui links</option>
+        </select>
+        <button class="ok" id="btnExport">📤 Excel Export</button>
+        <button id="btnClear">🗑 Sab Clear</button>
+      </div>
+    </div>
+    <div class="stats">
+      <span>Total: <b id="sTotal">0</b></span>
+      <span>Bachi: <b id="sRem">0</b></span>
+      <span>Hatayi: <b id="sDel">0</b></span>
+      <span>Rakhi: <b id="sKeep">0</b></span>
+    </div>
+    <div class="list" id="list"></div>
+  </aside>
+  <main>
+    <div class="bar">
+      <button id="btnPrev">◀ Pichli</button>
+      <button class="danger" id="btnRemove">✕ Hatao (X)</button>
+      <button class="ok" id="btnKeep">✓ Rakho &amp; Aage (K)</button>
+      <button id="btnNext">Aage ▶</button>
+      <button id="btnUndo">↶ Undo (Z)</button>
+      <label style="font-size:12px;color:var(--txt)"><input type="checkbox" id="chkSide" checked> 🪟 Side mein YT window kholo</label>
+      <label style="font-size:12px;color:var(--mut)"><input type="checkbox" id="chkDirect"> Poora page dikhao (andar)</label>
+      <div class="cururl" id="curUrl"></div>
+    </div>
+    <div class="stage" id="stage">
+      <div class="empty">Links add ya import karo, phir list se koi link kholo ya "Aage" dabao.<br>Video yahin tool ke andar chalegi.</div>
+    </div>
+    <div class="hint">Shortcuts: <kbd>X</kbd>/<kbd>Delete</kbd> hatao · <kbd>K</kbd>/<kbd>Enter</kbd> rakho &amp; aage · <kbd>→</kbd> aage · <kbd>←</kbd> pichli · <kbd>Z</kbd> undo · Limit: 1000 links</div>
+  </main>
+</div>
+<script src="viewer.js"></script>
+</body>
+</html>
